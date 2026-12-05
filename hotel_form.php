@@ -15,17 +15,21 @@ if (isset($_POST['submit']))
   //collect forms data inpputs and store data in php not database
 
   // Insert data into database
-  $sql = "INSERT INTO hotels (hotel_name, city, check_in, check_out, price_per_night, rating)
-          VALUES ('$hotel', '$city', '$checkin', '$checkout', '$price', '$rating')";
+  $stmt = $conn->prepare("INSERT INTO hotels (hotel_name, city, check_in, check_out, price_per_night, rating)
+          VALUES (?, ?, ?, ?, ?, ?)");
+  $stmt->bind_param("ssssdi", $hotel, $city, $checkin, $checkout, $price, $rating);
+  // prepared statement: user input is sent separately from the SQL, so it cannot change the query (prevents SQL injection)
   // creates the SQL command that adds a new row into the flights table.
   // each value corresponds to the columns listed inside the parentheses.
 
 
-  if (mysqli_query($conn, $sql)) {
+  if ($stmt->execute()) {
     echo "<script>alert('✅ Hotel added successfully!');</script>";
   } else {
-    echo "Error: " . mysqli_error($conn);
+    error_log("Hotel insert failed: " . $stmt->error);
+    echo "<script>alert('⚠️ Could not add the hotel. Please check the details and try again.');</script>";
   }
+  $stmt->close();
 }
 // mysqli_query($conn, $sql) → sends the SQL command to the database.
 // if successful → shows a JavaScript alert confirming success.

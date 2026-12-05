@@ -10,21 +10,25 @@ if (isset($_POST['submit']))
   $departure = $_POST['departure_city'];
   $arrival = $_POST['arrival_city'];
   $departure_date = $_POST['departure_date'];
-  $return_date = $_POST['return_date'];
+  $return_date = ($_POST['return_date'] ?? '') !== '' ? $_POST['return_date'] : null; // optional for one-way flights
   $price = $_POST['price'];
   $airline = $_POST['airline'];
  // collect form inputs and store them in PHP (temporarily, not in the database yet)
  
-  $sql = "INSERT INTO flights (flight_number, departure_city, arrival_city, departure_date, return_date, price, airline)
-          VALUES ('$flight_number', '$departure', '$arrival', '$departure_date', '$return_date', '$price', '$airline')";
+  $stmt = $conn->prepare("INSERT INTO flights (flight_number, departure_city, arrival_city, departure_date, return_date, price, airline)
+          VALUES (?, ?, ?, ?, ?, ?, ?)");
+  $stmt->bind_param("sssssds", $flight_number, $departure, $arrival, $departure_date, $return_date, $price, $airline);
+  // prepared statement: user input is sent separately from the SQL, so it cannot change the query (prevents SQL injection)
   // creates the SQL command that adds a new row into the flights table.
   // each value corresponds to the columns listed inside the parentheses.
 
-  if (mysqli_query($conn, $sql)) {
+  if ($stmt->execute()) {
     echo "<script>alert('✅ Flight added successfully!');</script>";
   } else {
-    echo "Error: " . mysqli_error($conn);
+    error_log("Flight insert failed: " . $stmt->error);
+    echo "<script>alert('⚠️ Could not add the flight. Please check the details and try again.');</script>";
   }
+  $stmt->close();
 }
 // mysqli_query($conn, $sql) → sends the SQL command to the database.
 // if successful → shows a JavaScript alert confirming success.

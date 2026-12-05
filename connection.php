@@ -1,32 +1,27 @@
-
 <?php
+// Database connection, configured with environment variables (defaults suit a local XAMPP/WAMP setup).
+// Example: DB_HOST=localhost DB_USER=root DB_PASS= DB_NAME=booking_app_db
+
+// Show PHP errors only when APP_DEBUG=1 (local development); never show them to users in production.
+$debug = getenv("APP_DEBUG") === "1";
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
-// These two lines are for debugging and development.
-// error_reporting(E_ALL) → tells PHP to report all types of errors, including warnings and notices.
-// ini_set('display_errors', 1) → enables displaying errors on the web page (instead of hiding them).
+ini_set("display_errors", $debug ? "1" : "0");
 
-$servername = "localhost";
-// $servername = "localhost"; → means the MySQL server is hosted on the same computer as your PHP code (XAMPP/WAMP).
-$username = "root";
-// $username = "root"; → default username for local MySQL installations.
-$password = "";
-// $password = ""; → empty password (no password is required to log into the MySQL server.).
-$dbname = "booking_app_db";
+$servername = getenv("DB_HOST") ?: "localhost";
+$username   = getenv("DB_USER") ?: "root";
+$password   = getenv("DB_PASS") !== false ? getenv("DB_PASS") : "";
+$dbname     = getenv("DB_NAME") ?: "booking_app_db";
 
+// Turn MySQL errors into exceptions only in debug mode; otherwise check results explicitly.
+mysqli_report($debug ? (MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT) : MYSQLI_REPORT_OFF);
 
 $conn = new mysqli($servername, $username, $password, $dbname);
-//creates the database connection using the MySQLi (MySQL Improved) extension.
-// $conn is now your connection object used in other PHP files (like inserting or selecting data).
-// new mysqli() creates an object representing a connection to the MySQL server.
 if ($conn->connect_error) {
-    die(" Database connection failed: " . $conn->connect_error);
+    error_log("Database connection failed: " . $conn->connect_error);
+    http_response_code(500);
+    die("Service temporarily unavailable. Please try again later.");
 }
-// check if there is any connection error
 
-
-$conn->set_charset("utf8");
-//handling diff languages like arabic,accented,speical char
-//prevent errorsd like ???
+// utf8mb4 supports Arabic, accented characters and emoji
+$conn->set_charset("utf8mb4");
 ?>
-
